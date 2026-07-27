@@ -1,166 +1,99 @@
 # College Information RAG API
 
-A basic Retrieval-Augmented Generation (RAG) application built using FastAPI, Sentence Transformers, Ollama, and Qwen3.
+A Retrieval-Augmented Generation (RAG) API built using FastAPI that answers questions from uploaded PDF documents.
 
-The system retrieves relevant information from a local knowledge base and uses an open-source LLM to generate an answer based on the retrieved context.
+The system supports both text-based PDFs and scanned PDFs using OCR.
 
 ## Features
 
-- Retrieval-Augmented Generation (RAG)
-- Local text knowledge base
-- Text chunking
-- Sentence embeddings
-- Cosine similarity search
-- Similarity threshold for irrelevant questions
-- Local LLM using Ollama and Qwen3
-- FastAPI REST API
-- Pydantic request validation
-- Swagger UI
+- Upload PDF documents through FastAPI
+- Extract text from normal PDFs
+- OCR fallback for scanned PDFs using Tesseract
+- Split extracted text into overlapping chunks
+- Generate embeddings using Sentence Transformers
+- Retrieve relevant chunks using cosine similarity
+- Use top-k context retrieval
+- Generate answers using Qwen3 through Ollama
+- Reject questions when relevant information is not available
+- Interactive API testing through Swagger UI
 
 ## Tech Stack
 
 - Python
 - FastAPI
 - Sentence Transformers
-- all-MiniLM-L6-v2
-- NumPy
+- PyPDF
+- PyMuPDF
+- Tesseract OCR
+- Pytesseract
 - Ollama
-- Qwen3 1.7B
-- Pydantic
+- Qwen3
 - Uvicorn
 
-## How It Works
+## Architecture
 
-User Question
-    ↓
-Question Embedding
-    ↓
-Cosine Similarity Search
-    ↓
-Relevant Context Retrieval
-    ↓
-Similarity Threshold Check
-    ↓
-Qwen3 + Retrieved Context
-    ↓
-Generated Answer
-    ↓
-FastAPI JSON Response
+User uploads PDF
+→ Text Extraction
+→ OCR fallback if required
+→ Text Chunking
+→ Embedding Generation
+→ User Question
+→ Question Embedding
+→ Cosine Similarity
+→ Relevant Context Retrieval
+→ Qwen3
+→ Generated Answer
+→ JSON Response
 
-## Knowledge Base
+## Example
 
-The application currently uses `knowledge.txt` as its local knowledge source.
+Question:
 
-The document is divided into chunks, and each chunk is converted into an embedding.
+What is Microsoft Word?
 
-## Retrieval
+Answer:
 
-The embedding model used is:
+Microsoft Word is a word processing software used to create and edit text documents.
 
-`all-MiniLM-L6-v2`
+The API also returns the retrieved context and similarity score.
 
-The user's question is converted into an embedding and compared with the knowledge-base chunk embeddings using cosine similarity.
+## Run Locally
 
-The chunk with the highest similarity is selected.
+Create and activate a virtual environment.
 
-A similarity threshold of `0.4` is used in this demo. If the best similarity score is below this threshold, the system does not send the retrieved text to the LLM.
+Install dependencies:
 
-## LLM
-
-The project uses:
-
-`qwen3:1.7b`
-
-The model runs locally using Ollama.
-
-The LLM is instructed to answer using the retrieved context.
-
-## API Endpoint
-
-### POST /ask
-
-Example request:
-
-```json
-{
-  "question": "How many books can students borrow?"
-}
-```
-
-Example response:
-
-```json
-{
-  "question": "How many books can students borrow?",
-  "answer": "The students can borrow up to three books.",
-  "context": "Students can borrow up to three books from the library at a time.",
-  "similarity_score": 0.851
-}
-```
-
-## Out-of-Context Handling
-
-Example:
-
-```json
-{
-  "question": "Who is the Prime Minister of India?"
-}
-```
-
-If the similarity score is below the threshold:
-
-```json
-{
-  "question": "Who is the Prime Minister of India?",
-  "answer": "I don't have enough information to answer that question.",
-  "context": null,
-  "similarity_score": 0.0825
-}
-```
-
-## Installation
-
-Install Python dependencies:
-
-```bash
 pip install -r requirements.txt
-```
 
-Install Ollama separately and pull the model:
-
-```bash
-ollama pull qwen3:1.7b
-```
-
-## Run
+Start Ollama and make sure the required Qwen3 model is available.
 
 Start the API:
 
-```bash
 python -m uvicorn main:app --reload
-```
 
-Open Swagger UI and test the `/ask` endpoint.
+Open Swagger UI in your browser at the local `/docs` endpoint.
 
-## Project Structure
+## API Endpoints
 
-```text
-College Information RAG API/
-├── main.py
-├── schemas.py
-├── rag.py
-├── retriever.py
-├── knowledge.txt
-├── requirements.txt
-├── README.md
-└── .gitignore
-```
+### GET /
+Checks whether the API is running.
 
-## Limitations
+### POST /upload
+Uploads and processes a PDF document.
 
-- Uses a small local text knowledge base
-- Retrieves only the best matching chunk
-- Uses a manually selected similarity threshold
-- Does not currently support PDF upload
-- Does not use a vector database
+### POST /ask
+Accepts a question and returns an answer generated from retrieved document context.
+
+## OCR Support
+
+For normal PDFs, text is extracted directly.
+
+If sufficient text cannot be extracted, the application treats the PDF as scanned and uses Tesseract OCR to extract text from page images.
+
+## Future Improvements
+
+- Vector database integration
+- Support for multiple uploaded documents
+- Source/page citations
+- Improved OCR preprocessing
+- Web-based frontend
