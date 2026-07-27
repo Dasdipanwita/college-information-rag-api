@@ -1,8 +1,9 @@
-from fastapi import FastAPI, HTTPException
-
 from schemas import QuestionRequest
 from rag import generate_answer
+from fastapi import FastAPI, HTTPException, UploadFile, File
 
+from pdf_processor import extract_text_from_pdf
+from retriever import update_knowledge
 
 app = FastAPI(
     title="College Information RAG API",
@@ -31,3 +32,26 @@ def ask_question(request: QuestionRequest):
     result = generate_answer(question)
 
     return result
+@app.post("/upload")
+async def upload_pdf(file: UploadFile = File(...)):
+
+    if file.content_type != "application/pdf":
+        raise HTTPException(
+            status_code=400,
+            detail="Only PDF files are allowed"
+        )
+
+    text = extract_text_from_pdf(file.file)
+
+    if not text:
+        raise HTTPException(
+            status_code=400,
+            detail="No text could be extracted from the PDF"
+        )
+
+    update_knowledge(text)
+
+    return {
+        "message": "PDF processed successfully",
+        "filename": file.filename
+    }
